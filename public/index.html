@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapNote — AI Note Transcriber</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <div class="brand-title-row">
+        <h1>SnapNote</h1>
+        <span class="ai-pill">AI Transcriber</span>
+      </div>
+      <p class="brand-subtitle">Turn photo pages into clean Markdown notes, tables, and Mermaid diagrams</p>
+    </div>
+    <nav class="tab-bar" aria-label="Primary Views">
+      <button type="button" class="tab-btn active" data-view="scan-view">Scan &amp; Edit</button>
+      <button type="button" class="tab-btn" data-view="library-view">
+        Library <span id="library-count" class="badge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <section id="scan-view" class="view active">
+      <form id="scan-form" class="card scan-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">1. Capture &amp; Context</h2>
+            <p class="card-desc">Choose your note type and add up to 6 photos of your pages or board.</p>
+          </div>
+          <span id="photo-limit-indicator" class="limit-pill">0 / 6 photos</span>
+        </div>
+
+        <div class="form-row">
+          <label for="note-category">Category</label>
+          <select id="note-category" name="category">
+            <option value="Lecture Notes">Lecture Notes</option>
+            <option value="Sermon Notes">Sermon Notes</option>
+            <option value="Meeting Minutes">Meeting Minutes</option>
+          </select>
+        </div>
+
+        <div id="sermon-fields" class="meta-group" hidden>
+          <div class="meta-grid">
+            <div class="form-row">
+              <label for="sermon-date">Date</label>
+              <input type="date" id="sermon-date" name="sermonDate" />
+            </div>
+            <div class="form-row">
+              <label for="sermon-speaker">Speaker</label>
+              <input type="text" id="sermon-speaker" name="sermonSpeaker" placeholder="Speaker name" />
+            </div>
+          </div>
+          <div class="form-row checkbox-row">
+            <label>
+              <input type="checkbox" id="sermon-self-study" name="sermonSelfStudy" />
+              Own Bible Study
+            </label>
+          </div>
+        </div>
+
+        <div id="lecture-fields" class="meta-group">
+          <div class="meta-grid">
+            <div class="form-row">
+              <label for="lecture-date">Date</label>
+              <input type="date" id="lecture-date" name="lectureDate" />
+            </div>
+            <div class="form-row">
+              <label for="lecture-instructor">Lecturer / Tutor</label>
+              <input type="text" id="lecture-instructor" name="lectureInstructor" placeholder="Instructor name" />
+            </div>
+            <div class="form-row">
+              <label for="lecture-course">Course</label>
+              <input type="text" id="lecture-course" name="lectureCourse" placeholder="e.g. CS101" />
+            </div>
+            <div class="form-row">
+              <label for="lecture-subject">Subject</label>
+              <input type="text" id="lecture-subject" name="lectureSubject" placeholder="e.g. Networking" />
+            </div>
+          </div>
+          <div class="form-row checkbox-row">
+            <label>
+              <input type="checkbox" id="lecture-self-study" name="lectureSelfStudy" />
+              Self Study
+            </label>
+          </div>
+        </div>
+
+        <div id="meeting-fields" class="meta-group" hidden>
+          <div class="meta-grid">
+            <div class="form-row">
+              <label for="meeting-date">Date</label>
+              <input type="date" id="meeting-date" name="meetingDate" />
+            </div>
+            <div class="form-row">
+              <label for="meeting-topic">Agenda / Topic</label>
+              <input type="text" id="meeting-topic" name="meetingTopic" placeholder="Meeting topic" />
+            </div>
+            <div class="form-row">
+              <label for="meeting-chair">Chairperson / Facilitator</label>
+              <input type="text" id="meeting-chair" name="meetingChair" placeholder="Chairperson name" />
+            </div>
+            <div class="form-row">
+              <label for="meeting-attendees">Attendees</label>
+              <input type="text" id="meeting-attendees" name="meetingAttendees" placeholder="Names or roles" />
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-box">
+          <div class="upload-instruction">
+            <strong>Add up to 6 images per transcription</strong>
+            <span>Snap pages in order with your camera or select up to 6 photos from your gallery.</span>
+          </div>
+          <div class="actions-row">
+            <button type="button" id="open-camera-btn" class="btn btn-secondary">Take Photo</button>
+            <button type="button" id="open-gallery-btn" class="btn btn-secondary">Choose Photos (Max 6)</button>
+            <button type="button" id="clear-photos-btn" class="btn btn-danger" disabled>Clear Photos</button>
+            <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+            <input type="file" id="photo-input" accept="image/*" multiple hidden />
+          </div>
+          <div id="preview-grid" class="preview-grid" aria-live="polite"></div>
+        </div>
+
+        <div class="actions-row transcribe-row">
+          <button type="submit" id="transcribe-btn" class="btn btn-ai" disabled>Transcribe with AI</button>
+        </div>
+
+        <p id="status-message" class="status-message" role="status"></p>
+      </form>
+
+      <section class="card editor-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">2. Edit, Preview &amp; Export</h2>
+            <p class="card-desc">Refine Markdown notes, inspect rendered tables and Mermaid diagrams, or save to Library.</p>
+          </div>
+        </div>
+
+        <div class="editor-toolbar">
+          <div class="form-row">
+            <label for="note-title">Title</label>
+            <input type="text" id="note-title" placeholder="Note title" />
+          </div>
+          <div class="form-row">
+            <label for="editor-category">Category</label>
+            <select id="editor-category">
+              <option value="Lecture Notes">Lecture Notes</option>
+              <option value="Sermon Notes">Sermon Notes</option>
+              <option value="Meeting Minutes">Meeting Minutes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="editor-panes">
+          <div class="pane">
+            <label for="note-editor">Markdown Editor</label>
+            <textarea id="note-editor" rows="16" placeholder="Transcribed or typed Markdown notes..."></textarea>
+          </div>
+          <div class="pane">
+            <span>Formatted Preview</span>
+            <div id="note-preview" class="note-preview">
+              <p class="placeholder-text">Formatted notes preview appears here.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-row export-row">
+          <button type="button" id="save-library-btn" class="btn btn-primary">Save to Library</button>
+          <button type="button" id="copy-note-btn" class="btn btn-secondary">Copy</button>
+          <button type="button" id="print-note-btn" class="btn btn-secondary">Print</button>
+          <button type="button" id="download-md-btn" class="btn btn-secondary">Download .md</button>
+          <button type="button" id="download-doc-btn" class="btn btn-secondary">Download .doc</button>
+          <button type="button" id="new-note-btn" class="btn btn-ghost">New Note</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="library-view" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Saved Notes Library</h2>
+            <p class="card-desc">Search, filter, reopen, or delete your saved transcriptions.</p>
+          </div>
+        </div>
+        <div class="library-controls">
+          <input type="search" id="library-search" placeholder="Search notes..." aria-label="Search notes" />
+          <select id="library-filter" aria-label="Filter by category">
+            <option value="All">All Categories</option>
+            <option value="Lecture Notes">Lecture Notes</option>
+            <option value="Sermon Notes">Sermon Notes</option>
+            <option value="Meeting Minutes">Meeting Minutes</option>
+          </select>
+        </div>
+        <div id="library-list" class="library-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="print-area" class="print-only" aria-hidden="true">
+    <h1 id="print-title"></h1>
+    <p id="print-meta"></p>
+    <div id="print-body"></div>
+  </div>
+
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: false });
+    window.__snapnoteMermaid = mermaid;
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
